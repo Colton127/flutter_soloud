@@ -68,6 +68,9 @@ namespace SoLoud
 // #endif
 // #define MA_DEBUG_OUTPUT
 #include "miniaudio.h"
+// The device's rate converter, a windowed sinc in place of miniaudio's linear
+// interpolation, which folds the top of the band into hearing.
+#include "soloud_miniaudio_resampler.h"
 #ifdef __ANDROID__
 #include <android/api-level.h>
 #endif
@@ -1543,6 +1546,7 @@ namespace SoLoud
         // Retired again by the guard on any failure return below.
         NotificationPublishGuard notificationGuard(aSoloud);
         ma_device_config deviceConfig = ma_device_config_init(ma_device_type_playback);
+        use_device_resampler(deviceConfig);
         if (pPlaybackInfos_id != NULL)
         {
             deviceConfig.playback.pDeviceID = (ma_device_id*)pPlaybackInfos_id;
@@ -1841,6 +1845,7 @@ namespace SoLoud
         gDeviceStopped.store(true, std::memory_order_release);
 
         ma_device_config deviceConfig = ma_device_config_init(ma_device_type_playback);
+        use_device_resampler(deviceConfig);
         deviceConfig.playback.pDeviceID = (ma_device_id *)pPlaybackInfos_id;
         // With the render-ahead ring the device period is the small configured
         // one, decoupled from the engine mix quantum (mBufferSize).
@@ -1938,6 +1943,7 @@ namespace SoLoud
         }
 
         ma_device_config deviceConfig = ma_device_config_init(ma_device_type_playback);
+        use_device_resampler(deviceConfig);
         deviceConfig.playback.pDeviceID = nullptr;
         deviceConfig.periodSizeInFrames =
             currentSoloud->isRenderAheadEnabled()
